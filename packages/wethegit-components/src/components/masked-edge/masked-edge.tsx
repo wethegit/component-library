@@ -9,50 +9,54 @@ export const MASKED_EDGE_SIDES = ["top", "bottom", "left", "right"] as const
 
 export type MaskedEdgeSide = (typeof MASKED_EDGE_SIDES)[number]
 
+export type MaskedEdgeSides = Partial<Record<MaskedEdgeSide, boolean>>
+
+export type MaskedEdgeArtwork = Partial<Record<MaskedEdgeSide, string>>
+
 type MaskedEdgeOwnProps = {
   /**
-   * Shared edge artwork.
+   * To set the shared edge mask.
+   
    * Applied to every side added to `sides`.
    */
   image?: string
 
   /**
-   * Side-specific artwork.
-   * Setting one also has option to mirror to opposite side
-   */
-  top?: string
-  bottom?: string
-  left?: string
-  right?: string
-
-  /**
    * Sides that receive `image`.
-   * Accepts `top`, `bottom`, `left`, `right`, combinations like `top bottom`, `left right` or `all`.
-
-  * Defaults to all four sides when only `image` is provided
+   * Defaults to all four sides when only `image` is provided
    */
-  sides?: string
+  sides?: MaskedEdgeSides
 
   /**
-   * Tile the artwork instead of stretching
+   * Side-specific mask.
+   *
+   * Define a side and set a unique mask.
+   *
+   * Setting one also has the option to mirror to the opposite side.
+   */
+  artwork?: MaskedEdgeArtwork
+
+  /**
+   * Tile a mask pattern instead of stretching
    */
   repeat?: boolean
 
   /**
-   * Size of one tile along the edge when `repeat` is used with `mirror`.
-   * Defaults to `size`. Numbers = pixels
+   * Set the width of the repeated mask tile along the edge when `repeat` is used.
+   *
+   * Defaults to `height`. Numbers = pixels
    */
-  tileSize?: number
+  tileWidth?: number
 
   /**
-   * Thickness of the edge container. Numbers = pixels
+   * Height of the edge container. Numbers = pixels
    */
-  size?: number
+  height?: number
 
   /**
    * Mirror the artwork on the opposite side.
    
-  * The `bottom` and `right` mask images get flipped so the image points inwards
+   * Set your `top` or `left` mask, add `mirror` and they'll appear flipped on the opposite edge
    */
   mirror?: boolean
 
@@ -65,6 +69,7 @@ type MaskedEdgeOwnProps = {
    * Aspect ratio of the container when `fullFrame` is set.
    */
   frameAspect?: string
+
   children?: ReactNode
 }
 
@@ -86,7 +91,7 @@ type EdgeMask = {
   src: string
   mirrorAxis: MirrorAxis
   repeat: boolean
-  tileSize: string
+  tileWidth: string
 }
 
 type MaskProperties = {
@@ -95,8 +100,6 @@ type MaskProperties = {
 }
 
 type MaskComposite = "add" | "subtract"
-
-const SIDE_SET = new Set<string>(MASKED_EDGE_SIDES)
 
 const SIDE_POSITION: Record<MaskedEdgeSide, string> = {
   top: "0 0",
@@ -110,20 +113,27 @@ const SIDE_POSITION: Record<MaskedEdgeSide, string> = {
  *
  * The opaque part of your image is used as a mask to allow the background to show through.
  
-* The image can be set per side, or one side, or one side and mirrored to the other. It can be stretched, tiled or be a full frame surrounding the container. FullFrame is good for inline autoplay videos with a shapely edge.
+* The mask can be set
+- per side, or 
+- one side, or 
+- one side and mirrored to the other. 
+
+It can be 
+- stretched, 
+- tiled
+- or a full frame surrounding the container. 
+
+FullFrame is good for inline autoplay videos with a shapely edge.
  *
  * **Note**: SVG artwork that needs to stretch should set `preserveAspectRatio="none"`.
  */
 export function MaskedEdge({
   image,
-  top,
-  bottom,
-  left,
-  right,
+  artwork,
   sides,
   repeat = false,
-  tileSize,
-  size = 40,
+  tileWidth,
+  height = 40,
   mirror = false,
   fullFrame = false,
   frameAspect = "16 / 9",
@@ -132,20 +142,15 @@ export function MaskedEdge({
   style,
   ...rest
 }: MaskedEdgeProps): React.JSX.Element {
-  const edgeSize = toLength(size, "40px")
-  const edgeTileSize = toLength(tileSize, edgeSize)
+  const edgeHeight = toLength(height, "40px")
+  const edgeTileWidth = toLength(tileWidth, edgeHeight)
   const idPrefix = `masked-${useId().replace(/:/g, "")}`
 
-  const sideImages: Record<MaskedEdgeSide, string | undefined> = {
-    top,
-    bottom,
-    left,
-    right,
-  }
-  const suppliedSides = MASKED_EDGE_SIDES.filter((side) => Boolean(sideImages[side]))
+  const suppliedSides = MASKED_EDGE_SIDES.filter((side) => Boolean(artwork?.[side]))
   const requestedSides = parseSides(sides)
 
   let activeSides: MaskedEdgeSide[]
+
   if (requestedSides) {
     activeSides = Array.from(new Set([...requestedSides, ...suppliedSides]))
   } else if (image) {
@@ -154,20 +159,20 @@ export function MaskedEdge({
     activeSides = suppliedSides
   }
 
-  const edges = activeSides
-    .map((side) => {
-      const src = sideImages[side] ?? image
+  const edges: Edge[] = activeSides
+    .flatMap((side) => {
+      const src = artwork?.[side] ?? image
 
-      return src ? { side, src, mirrorAxis: mirrorAxis(side, mirror) } : null
+      return src ? [{ side, src, mirrorAxis: mirrorAxis(side, mirror) }] : []
     })
     .filter((edge): edge is Edge => Boolean(edge))
 
   const { style: maskStyle, masks } = makeMask({
     edges,
     frameSrc: fullFrame ? image : undefined,
-    size: edgeSize,
+    height: edgeHeight,
     repeat,
-    tileSize: edgeTileSize,
+    tileWidth: edgeTileWidth,
     idPrefix,
   })
 
@@ -175,7 +180,7 @@ export function MaskedEdge({
     ...(fullFrame ? { aspectRatio: frameAspect } : null),
     ...maskStyle,
     ...style,
-    "--masked-edge-size": edgeSize,
+    "--masked-edge-height": edgeHeight,
   } as CSSProperties
 
   return (
@@ -193,18 +198,18 @@ export function MaskedEdge({
                 const bandStyle: CSSProperties = vertical
                   ? {
                       height: "100cqh",
-                      width: "var(--masked-edge-size)",
+                      width: "var(--masked-edge-height)",
                       x: 0,
                       y: 0,
                     }
                   : {
-                      height: "var(--masked-edge-size)",
+                      height: "var(--masked-edge-height)",
                       width: "100cqw",
                       x: 0,
                       y: 0,
                     }
-                const patternWidth = vertical ? edgeSize : mask.tileSize
-                const patternHeight = vertical ? mask.tileSize : edgeSize
+                const patternWidth = vertical ? edgeHeight : mask.tileWidth
+                const patternHeight = vertical ? mask.tileWidth : edgeHeight
 
                 return (
                   <mask
@@ -283,29 +288,22 @@ function isVerticalSide(side: MaskedEdgeSide): boolean {
   return side === "left" || side === "right"
 }
 
-function edgeContainerSize(side: MaskedEdgeSide, size: string): string {
-  return isVerticalSide(side) ? `${size} 100%` : `100% ${size}`
+function edgeContainerSize(side: MaskedEdgeSide, height: string): string {
+  return isVerticalSide(side) ? `${height} 100%` : `100% ${height}`
 }
 
-function repeatLayerSize(side: MaskedEdgeSide, size: string): string {
-  return isVerticalSide(side) ? `${size} auto` : `auto ${size}`
+function repeatLayerSize(
+  side: MaskedEdgeSide,
+  height: string,
+  tileWidth: string
+): string {
+  return isVerticalSide(side) ? `${height} ${tileWidth}` : `${tileWidth} ${height}`
 }
 
-function parseSides(value?: string): MaskedEdgeSide[] | null {
+function parseSides(value?: MaskedEdgeSides): MaskedEdgeSide[] | null {
   if (value === undefined) return null
 
-  const sideNames = value.split(/[\s,|]+/)
-  const found: MaskedEdgeSide[] = []
-  sideNames.forEach((sideName) => {
-    const side = sideName.toLowerCase()
-    if (side === "all") {
-      found.push(...MASKED_EDGE_SIDES)
-    } else if (SIDE_SET.has(side)) {
-      found.push(side as MaskedEdgeSide)
-    }
-  })
-
-  return Array.from(new Set(found))
+  return MASKED_EDGE_SIDES.filter((side) => value[side])
 }
 
 /**
@@ -322,20 +320,20 @@ function mirrorAxis(side: MaskedEdgeSide, mirror: boolean): MirrorAxis | null {
 function makeMask({
   edges,
   frameSrc,
-  size,
+  height,
   repeat,
-  tileSize,
+  tileWidth,
   idPrefix,
 }: {
   edges: Edge[]
   frameSrc?: string
-  size: string
+  height: string
   repeat: boolean
-  tileSize: string
+  tileWidth: string
   idPrefix: string
 }): MaskProperties {
   const images: string[] = []
-  const sizes: string[] = []
+  const heights: string[] = []
   const positions: string[] = []
   const repeats: string[] = []
   const composites: MaskComposite[] = []
@@ -349,7 +347,7 @@ function makeMask({
     composite: MaskComposite
   ) => {
     images.push(image)
-    sizes.push(layerSize)
+    heights.push(layerSize)
     positions.push(position)
     repeats.push(layerRepeat)
     composites.push(composite)
@@ -358,7 +356,7 @@ function makeMask({
   addMaskingLayer(
     "linear-gradient(#000, #000)",
     "100% 100%",
-    "0 0",
+    "0 -1px", // clip 1px overflow
     "no-repeat",
     "subtract"
   )
@@ -377,7 +375,7 @@ function makeMask({
           src,
           mirrorAxis,
           repeat,
-          tileSize: tileSize,
+          tileWidth: tileWidth,
         })
 
         addMaskingLayer(`url(#${id})`, "100% 100%", "0 0", "no-repeat", "add")
@@ -388,7 +386,9 @@ function makeMask({
 
       addMaskingLayer(
         `url("${src}")`,
-        repeat ? repeatLayerSize(side, size) : edgeContainerSize(side, size),
+        repeat
+          ? repeatLayerSize(side, height, tileWidth)
+          : edgeContainerSize(side, height),
         SIDE_POSITION[side],
         repeat ? (vertical ? "repeat-y" : "repeat-x") : "no-repeat",
         "add"
@@ -405,7 +405,7 @@ function makeMask({
       maskImage: images.join(", "),
       maskPosition: positions.join(", "),
       maskRepeat: repeats.join(", "),
-      maskSize: sizes.join(", "),
+      maskSize: heights.join(", "),
     },
   }
 }

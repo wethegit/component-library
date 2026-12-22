@@ -58,7 +58,13 @@ type Story = StoryObj<typeof MaskedEdge>
 export const Top: Story = {
   render: () => (
     <Scene>
-      <MaskedEdge top="/masked-edge-demo/crumb-border.svg" size={30} style={cardStyle}>
+      <MaskedEdge
+        artwork={{
+          top: "/masked-edge-demo/crumb-border.svg",
+        }}
+        height={30}
+        style={cardStyle}
+      >
         <CardContent />
       </MaskedEdge>
     </Scene>
@@ -69,9 +75,11 @@ export const Bottom: Story = {
   render: () => (
     <Scene>
       <MaskedEdge
-        bottom="/masked-edge-demo/crumb-border.svg"
+        artwork={{
+          bottom: "/masked-edge-demo/crumb-border.svg",
+        }}
         mirror
-        size={30}
+        height={30}
         style={cardStyle}
       >
         <CardContent />
@@ -85,9 +93,12 @@ export const TopAndBottomMirror: Story = {
     <Scene>
       <MaskedEdge
         image="/masked-edge-demo/crumb-border.svg"
-        sides="top bottom"
+        sides={{
+          top: true,
+          bottom: true,
+        }}
         mirror
-        size={30}
+        height={30}
         style={cardStyle}
       >
         <CardContent />
@@ -96,13 +107,15 @@ export const TopAndBottomMirror: Story = {
   ),
 }
 
-export const TopAndBottom: Story = {
+export const TopAndBottomUnique: Story = {
   render: () => (
     <Scene>
       <MaskedEdge
-        top="/masked-edge-demo/crumb-border.svg"
-        bottom="/masked-edge-demo/crumb-border-bottom.png"
-        size={30}
+        artwork={{
+          top: "/masked-edge-demo/crumb-border.svg",
+          bottom: "/masked-edge-demo/crumb-border-bottom.png",
+        }}
+        height={30}
         style={cardStyle}
       >
         <CardContent />
@@ -115,9 +128,11 @@ export const Right: Story = {
   render: () => (
     <Scene>
       <MaskedEdge
-        right="/masked-edge-demo/edge-pattern-bite-vertical.png"
+        artwork={{
+          right: "/masked-edge-demo/edge-pattern-bite-vertical.png",
+        }}
         mirror
-        size={80}
+        height={80}
         style={narrowCardStyle}
       >
         <CardContent />
@@ -135,9 +150,12 @@ export const LeftAndRight: Story = {
     <Scene>
       <MaskedEdge
         image="/masked-edge-demo/edge-pattern-bite-vertical.png"
-        sides="left right"
+        sides={{
+          left: true,
+          right: true,
+        }}
         mirror
-        size={80}
+        height={80}
         style={narrowCardStyle}
       >
         <CardContent />
@@ -155,17 +173,19 @@ export const Repeat: Story = {
     <Scene>
       <MaskedEdge
         image="/masked-edge-demo/edge-pattern.png"
-        sides="top bottom"
+        sides={{
+          top: true,
+          bottom: true,
+        }}
         repeat
-        tileSize={100}
-        size={40}
+        tileWidth={110}
         mirror
         style={{ ...cardStyle, padding: 100 }}
       >
         <CardContent />
         <p>
           A pattern set to the top and bottom edge and repeating. We can adjust the tile
-          size or limit to a single side.
+          height or limit to a single side.
         </p>
       </MaskedEdge>
     </Scene>

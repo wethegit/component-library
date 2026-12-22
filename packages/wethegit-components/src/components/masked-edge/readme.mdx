@@ -17,50 +17,75 @@ npx @wethegit/components-cli add masked-edge
 
 ### Top
 
-Pass an image to `top`, optionally update `size` to taste [default size = 40px].
+Add your `artwork` prop, define a side then a path to your image.
 
-Also works for the other 3 sides, `bottom`, `left`, `right`
+Optionally add `height` to change the height `[default height = 40px]`.
+
+This works for all sides: `top`, `bottom`, `left`, `right`
 
 ```tsx
-<MaskedEdge top="/images/crumb-border.svg" size="30px">
+<MaskedEdge
+  artwork={{
+    top: "/masked-edge-demo/crumb-border.svg",
+  }}
+>
   ...
 </MaskedEdge>
 ```
 
 ### Top and Bottom / Left and Right - Mirror
 
-Pass one `image`, define `sides`, then add `mirror` to have the opposite edge inherit and mirror the image.
+Pass one `image`, then in a `sides` object, define which side to apply it to.
 
-If you want the edge art to repeat, add `repeat`, then `tileSize` to control size of tiling.
+Add `mirror` to have the opposite edge inherit and mirror the image.
 
-Omitting `repeat` and `tileSize` will stretch image 100% to match edge length.
+If you want the edge art to repeat, add `repeat`, then `tileWidth` to control width of tiling.
+
+`sides` accepts `top bottom`, `left right`, and `all`.
+
+When `image` is provided with no defined sides, it defaults to all four sides.
+
+Omitting `repeat` and `tileWidth` will stretch image 100% to match edge length.
 
 ```tsx
 <MaskedEdge
   image="/images/tiled-border.svg"
-  sides="top bottom"
+  sides={{
+    top: true,
+    bottom: true,
+  }}
   mirror
   repeat
-  tileSize={75}
+  tileWidth={75}
 >
   ...
 </MaskedEdge>
 ```
 
-`sides` accepts `top bottom`, `left right`, and `all`. When `image` is provided with no defined sides, it defaults to all four sides.
-
 ### Top and Bottom / Left and Right - Unique
+
+Use an `artwork` object and define the sides with a path to a unique mask.
 
 Pass an image path to `top`, `bottom`, `left`, or `right`. Can be combined or a single entry.
 
 ```tsx
-<MaskedEdge top="/images/crumb-border.svg" bottom="/images/crumb-border-bottom.png">
+<MaskedEdge
+  artwork={{
+    top: "/masked-edge-demo/crumb-border.svg",
+    bottom: "/masked-edge-demo/crumb-border-bottom.png",
+  }}
+>
   ...
 </MaskedEdge>
 ```
 
 ```tsx
-<MaskedEdge left="/images/crumb-border-vertical.svg" size="100px">
+<MaskedEdge
+  artwork={{
+    bottom: "/masked-edge-demo/crumb-border-bottom.png",
+  }}
+  height={100}
+>
   ...
 </MaskedEdge>
 ```
@@ -81,4 +106,3 @@ Pass an image path to `top`, `bottom`, `left`, or `right`. Can be combined or a 
 - The artwork is used as a mask: opaque areas are cut away and transparent
   areas stay visible.
 - `mirror` is ignored by `fullFrame`.
-- `size` is the thickness of each edge container.
