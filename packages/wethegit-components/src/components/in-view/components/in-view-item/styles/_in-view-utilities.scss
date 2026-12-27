@@ -5,7 +5,7 @@
  * Useful when generating duration or delay classnames.
  */
 @function get-duration($i) {
-  @return calc(#{$i} / 10s * var(--duration-factor, 1));
+  @return $i * 0.1s;
 }
 
 /**
@@ -23,7 +23,7 @@
   opacity: var(--start-alpha, 0);
   transform: translate(var(--start-x, 0), var(--start-y, 0))
     rotate(var(--start-rotate, 0deg)) scale(var(--start-scale, 1));
-  transition-delay: var(--delay, 0s);
+  transition-delay: delay(var(--delay, 0s));
   transition-duration: duration(var(--duration, 0.4s));
   transition-property: transform, opacity;
   transition-timing-function: var(--ease, ease-out);
