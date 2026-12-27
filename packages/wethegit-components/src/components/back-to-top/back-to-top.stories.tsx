@@ -1,4 +1,4 @@
-import { expect, userEvent, within, waitFor } from "@storybook/test"
+import { expect, fn, spyOn, userEvent, within, waitFor } from "@storybook/test"
 import type { Meta, StoryObj } from "@storybook/react"
 
 import { Text } from "@local/components/text/text"
@@ -82,6 +82,61 @@ export const Default: Story = {
     //   )
     //   expect(focusableElement).toHaveFocus()
     // })
+  },
+}
+
+export const LongPage: Story = {
+  args: {
+    easingFunction: (progress) => progress,
+    focusOnCompleteCssSelector: "#long-page-top",
+    onComplete: fn(),
+    revealThreshold: "0",
+  },
+  render: (args) => (
+    <>
+      <div id="long-page-top" data-testid="top" />
+      <BackToTop {...args}>Back to top!</BackToTop>
+    </>
+  ),
+  play: ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = canvas.getByRole("button")
+    const focus = spyOn(canvas.getByTestId("top"), "focus")
+    const scrollY = spyOn(window, "scrollY", "get").mockReturnValue(20000)
+    const scroll = spyOn(window, "scroll").mockImplementation(() => {})
+    const frames: FrameRequestCallback[] = []
+    const requestFrame = spyOn(window, "requestAnimationFrame").mockImplementation(
+      (frame) => frames.push(frame)
+    )
+
+    try {
+      button.click()
+      frames.shift()?.(0)
+      frames.shift()?.(500)
+      expect(scroll).toHaveBeenLastCalledWith(0, 10000)
+      expect(focus).not.toHaveBeenCalled()
+      expect(args.onComplete).not.toHaveBeenCalled()
+
+      frames.shift()?.(1000)
+      expect(scroll).toHaveBeenLastCalledWith(0, 0)
+      expect(focus).toHaveBeenCalledTimes(1)
+      expect(args.onComplete).toHaveBeenCalledTimes(1)
+      expect(args.onComplete).toHaveBeenCalledWith(button)
+      expect(frames).toHaveLength(0)
+
+      scrollY.mockReturnValue(0)
+      button.click()
+      frames.shift()?.(1100)
+      expect(scroll).toHaveBeenLastCalledWith(0, 0)
+      expect(focus).toHaveBeenCalledTimes(2)
+      expect(args.onComplete).toHaveBeenCalledTimes(2)
+      expect(frames).toHaveLength(0)
+    } finally {
+      requestFrame.mockRestore()
+      scroll.mockRestore()
+      scrollY.mockRestore()
+      focus.mockRestore()
+    }
   },
 }
 

@@ -7,6 +7,8 @@ import { classnames } from "@local/utilities/classnames"
 
 import styles from "./back-to-top.module.scss"
 
+const MAX_SCROLL_DURATION_MS = 1000
+
 export type EasingFunction = (delta: number) => number
 
 export interface BackToTopProps extends React.HTMLAttributes<HTMLButtonElement> {
@@ -23,7 +25,7 @@ export interface BackToTopProps extends React.HTMLAttributes<HTMLButtonElement> 
    */
   onComplete?: (element: HTMLButtonElement | null) => void
   /**
-   * Number of pixels to scroll per second, when motion is enabled.
+   * Number of pixels to scroll per second when motion is enabled. The scroll takes at most one second.
    */
   pixelsPerSecond?: number
   /**
@@ -61,19 +63,21 @@ export function BackToTop({
       const animate = (delta: number) => {
         if (starttime === null) starttime = delta
 
-        const playHead = clamp(0, 1, (delta - starttime) / duration)
-        const easedPlayHead = easingFunction
-          ? easingFunction(playHead)
-          : Math.sin(playHead * Math.PI * 0.5)
-        const newPos = lerp(position, 0, easedPlayHead)
+        const elapsed = delta - starttime
+        if (elapsed < duration) {
+          const playHead = clamp(0, 1, elapsed / duration)
+          const easedPlayHead = easingFunction
+            ? easingFunction(playHead)
+            : Math.sin(playHead * Math.PI * 0.5)
 
-        window.scroll(0, newPos)
+          window.scroll(0, lerp(position, 0, easedPlayHead))
+          requestAnimationFrame(animate)
+          return
+        }
 
-        if (delta - starttime < duration) requestAnimationFrame(animate)
-
-        // complete
+        window.scroll(0, 0)
         focusContent(focusOnCompleteCssSelector)
-        if (onComplete) onComplete(buttonRef.current)
+        onComplete?.(buttonRef.current)
       }
 
       requestAnimationFrame(animate)
@@ -122,9 +126,9 @@ function focusContent(cssSelector: string) {
   mainContentAnchor.focus({ preventScroll: true })
 }
 
-// returns a dynamic speed, based on the distance from the top of the document.
+// Keep the requested speed for short distances and limit the total time on long pages.
 function getDuration(distance: number, pixelsPerSecond: number) {
-  return Math.floor((distance / pixelsPerSecond) * 1000)
+  return Math.min(MAX_SCROLL_DURATION_MS, Math.floor((distance / pixelsPerSecond) * 1000))
 }
 
 // clamps value v between a and b.
